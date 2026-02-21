@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2>My Profile</h2>
+        <p class="muted">Update your account details and photo.</p>
+    </div>
+    <a class="btn ghost" href="{{ url_for('admin_dashboard') }}">Back to Dashboard</a>
+</div>
+
+<div class="profile-card">
+    <div class="profile-avatar">
+        {% if admin.profile_image %}
+        <img src="{{ url_for('static', filename='uploads/admin_profiles/' + admin.profile_image) }}" alt="{{ admin.name }}">
+        {% else %}
+        <div class="avatar-placeholder">{{ admin.name[:1] }}</div>
+        {% endif %}
+    </div>
+
+    <form class="form-card" method="POST" enctype="multipart/form-data" action="{{ url_for('admin_profile_update') }}">
+        <div class="form-grid">
+            <div>
+                <label>Name</label>
+                <input type="text" name="name" value="{{ admin.name }}" required>
+            </div>
+            <div>
+                <label>Email</label>
+                <input type="email" name="email" value="{{ admin.email }}" required>
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <div>
+                <label>New Password (optional)</label>
+                <input type="password" name="password" placeholder="New password">
+            </div>
+            <div>
+                <label>Profile Image</label>
+                <input type="file" name="profile_image">
+            </div>
+        </div>
+
+        <button class="btn" type="submit">Update Profile</button>
+    </form>
+</div>
+
+{% endblock %}

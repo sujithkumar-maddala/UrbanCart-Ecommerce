@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="landing-hero">
+    <div class="hero-overlay">
+        <div class="hero-center">
+            <h1>Best Online Shopping Experience</h1>
+            <p>Trendy products • Best prices • Fast delivery</p>
+            <a class="hero-cta" href="{{ url_for('user_products') }}">Shop Now</a>
+        </div>
+    </div>
+</section>
+
+<section id="about" class="home-info">
+    <h2>About</h2>
+    <p class="muted">Shop confidently with curated products, secure checkout, and quick order management.</p>
+</section>
+
+<section id="contact" class="home-info">
+    <h2>Contact</h2>
+    <p class="muted">Need help? Login and reach support from your account dashboard.</p>
+</section>
+
+{% endblock %}

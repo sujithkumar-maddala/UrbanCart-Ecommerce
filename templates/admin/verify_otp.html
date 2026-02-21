@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="auth-box">
+  <h2>Verify OTP</h2>
+
+  <form method="POST" action="/verify-otp">
+    <label>Enter OTP</label>
+    <input type="text" name="otp" required>
+
+    {% if session.get('signup_role') == 'admin' %}
+      <label>Create Password</label>
+      <input type="password" name="password" required>
+    {% endif %}
+
+    <button type="submit">Verify and Register</button>
+  </form>
+
+  <p class="switch">
+    Need to resend?
+    {% if session.get('signup_role') == 'admin' %}
+      <a href="{{ url_for('admin_signup') }}">Start again</a>
+    {% else %}
+      <a href="{{ url_for('register') }}">Start again</a>
+    {% endif %}
+  </p>
+</div>
+
+{% endblock %}

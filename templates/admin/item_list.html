@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2>All Products</h2>
+        <p class="muted">Manage your current catalog.</p>
+    </div>
+    <a class="btn" href="{{ url_for('add_item') }}">Add Product</a>
+    <a class="btn ghost" href="{{ url_for('admin_orders') }}">View Orders</a>
+</div>
+
+<div class="table-wrap">
+    <table class="data-table">
+        <tr>
+            <th>ID</th>
+            <th>Image</th>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Actions</th>
+        </tr>
+
+        {% for product in products %}
+        <tr>
+            <td>{{ product.product_id }}</td>
+            <td>
+                <img class="thumb" src="{{ url_for('static', filename='uploads/product_images/' + product.image) }}" alt="{{ product.name }}">
+            </td>
+            <td>{{ product.name }}</td>
+            <td><span class="chip">{{ product.category }}</span></td>
+            <td>₹{{ product.price }}</td>
+            <td class="action-cell">
+                <a class="btn ghost" href="{{ url_for('view_item', item_id=product.product_id) }}">View</a>
+                <a class="btn ghost" href="{{ url_for('update_item_page', item_id=product.product_id) }}">Edit</a>
+                <a class="btn danger" href="{{ url_for('delete_item', item_id=product.product_id) }}">Delete</a>
+            </td>
+        </tr>
+        {% endfor %}
+
+    </table>
+</div>
+
+<a class="link" href="{{ url_for('admin_dashboard') }}">Back to Dashboard</a>
+
+{% endblock %}

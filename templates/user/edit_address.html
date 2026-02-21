@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Edit Shipping Address</h2>
+
+<form method="POST" action="{{ url_for('edit_address') }}" class="address-form">
+    <div>
+        <label>Full name</label>
+        <input type="text" name="full_name" required value="{{ address.full_name if address }}">
+    </div>
+    <div>
+        <label>Phone</label>
+        <input type="text" name="phone" required value="{{ address.phone if address }}">
+    </div>
+    <div>
+        <label>Address line 1</label>
+        <input type="text" name="line1" required value="{{ address.line1 if address }}">
+    </div>
+    <div>
+        <label>Address line 2</label>
+        <input type="text" name="line2" value="{{ address.line2 if address }}">
+    </div>
+    <div>
+        <label>City</label>
+        <input type="text" name="city" required value="{{ address.city if address }}">
+    </div>
+    <div>
+        <label>State</label>
+        <input type="text" name="state" required value="{{ address.state if address }}">
+    </div>
+    <div>
+        <label>ZIP / Postal</label>
+        <input type="text" name="zip" required value="{{ address.zip if address }}">
+    </div>
+    <div>
+        <label>Country</label>
+        <input type="text" name="country" required value="{{ address.country if address }}">
+    </div>
+
+    <div style="margin-top:12px;">
+        <button type="submit" class="btn">Save Address</button>
+        <a class="btn ghost" href="{{ url_for('user_pay') }}">Cancel</a>
+    </div>
+</form>
+
+{% endblock %}

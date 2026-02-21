@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Order Details - #{{ order.order_id }}</h2>
+
+<div class="order-meta">
+    <p><strong>Status:</strong> {{ order.order_status or 'N/A' }}</p>
+    <p><strong>Payment:</strong> {{ order.payment_status }}</p>
+    <p><strong>Amount:</strong> ₹{{ order.amount }}</p>
+    <p><strong>Placed:</strong> {{ order.created_at }}</p>
+</div>
+
+{% if shipping %}
+<div class="shipping-box">
+    <h3>Shipping Address</h3>
+    <p><strong>{{ shipping.full_name }}</strong></p>
+    <p>{{ shipping.line1 }}{% if shipping.line2 %}, {{ shipping.line2 }}{% endif %}</p>
+    <p>{{ shipping.city }}, {{ shipping.state }} - {{ shipping.zip }}</p>
+    <p>{{ shipping.country }}</p>
+    <p>Phone: {{ shipping.phone }}</p>
+    <p><a href="{{ url_for('edit_address') }}">Edit address</a></p>
+</div>
+{% endif %}
+
+<div class="order-items">
+
+{% for item in items %}
+<div class="order-item">
+    <img src="/static/uploads/product_images/{{ item.image }}">
+    <div>
+        <h3>{{ item.name }}</h3>
+        <p>Price: ₹{{ item.price }}</p>
+        <p>Quantity: {{ item.quantity }}</p>
+        <p>Total: ₹{{ item.price * item.quantity }}</p>
+    </div>
+</div>
+{% endfor %}
+
+</div>
+
+<div class="order-nav">
+    <a href="{{ url_for('user_products') }}" class="back-btn">Back to Shop</a>
+    <a href="{{ url_for('user_orders') }}" class="back-btn">Back to Orders</a>
+
+    {% if order.order_status != 'Delivered' and order.order_status != 'Cancelled' %}
+        <form method="POST" action="{{ url_for('confirm_delivery', order_id=order.order_id) }}" style="display:inline;">
+            <button type="submit" class="btn">Confirm Delivery</button>
+        </form>
+    {% endif %}
+
+</div>
+
+{% endblock %}

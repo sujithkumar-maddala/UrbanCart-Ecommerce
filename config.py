@@ -1,0 +1,26 @@
+# config.py
+
+SECRET_KEY = "urbancart_super_secret_key"
+
+# ---------------- DATABASE ----------------
+DB_HOST = "localhost"
+DB_USER = "root"
+DB_PASSWORD = "Sujith@2002"
+DB_NAME = "smartcart_db"
+
+
+# ---------------- EMAIL SETTINGS ----------------
+# Use Gmail SMTP
+MAIL_SERVER = "smtp.gmail.com"
+MAIL_PORT = 587
+MAIL_USE_TLS = True
+
+# Your Gmail
+MAIL_USERNAME = "maddalasujith2002@gmail.com"
+
+# IMPORTANT: Not gmail password
+# You must generate Google App Password
+MAIL_PASSWORD = "yfyq jrov bdxb aaxu"
+
+RAZORPAY_KEY_ID = "rzp_test_SHy1k1QPQbUeqS"
+RAZORPAY_KEY_SECRET = "uQj2Vrs4N52Lk8cqz5AH7inO"

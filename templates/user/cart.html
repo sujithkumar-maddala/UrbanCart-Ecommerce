@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Your Shopping Cart</h2>
+
+{% if not cart %}
+<p>Your cart is empty</p>
+<a class="btn" href="/user/products">Shop Now</a>
+
+{% else %}
+
+<table class="cart-table">
+<tr>
+<th>Image</th>
+<th>Name</th>
+<th>Price</th>
+<th>Qty</th>
+<th>Total</th>
+<th>Remove</th>
+</tr>
+
+{% for pid,item in cart.items() %}
+<tr>
+<td><img src="/static/uploads/product_images/{{item.image}}" width="80"></td>
+<td>{{item.name}}</td>
+<td>₹{{item.price}}</td>
+
+<td>
+<div class="qty-control">
+	<a class="qty-btn" href="/user/cart/decrease/{{pid}}">-</a>
+	<span class="qty-value">{{item.quantity}}</span>
+	<a class="qty-btn" href="/user/cart/increase/{{pid}}">+</a>
+</div>
+</td>
+
+<td>₹{{item.price*item.quantity}}</td>
+
+<td>
+<a class="btn danger" href="/user/cart/remove/{{pid}}">Remove</a>
+</td>
+</tr>
+{% endfor %}
+</table>
+
+<div class="cart-summary">
+	<h3>Grand Total: ₹{{grand_total}}</h3>
+
+	<!-- Shipping address form → posts to /user/pay -->
+	<form method="POST" action="{{ url_for('user_pay') }}" class="address-form">
+		<h3>Shipping Address</h3>
+		<div>
+			<label>Full name</label>
+			<input type="text" name="full_name" required value="{{ session.get('shipping_address', {}).get('full_name','') }}">
+		</div>
+		<div>
+			<label>Phone</label>
+			<input type="text" name="phone" required value="{{ session.get('shipping_address', {}).get('phone','') }}">
+		</div>
+		<div>
+			<label>Address line 1</label>
+			<input type="text" name="line1" required value="{{ session.get('shipping_address', {}).get('line1','') }}">
+		</div>
+		<div>
+			<label>Address line 2</label>
+			<input type="text" name="line2" value="{{ session.get('shipping_address', {}).get('line2','') }}">
+		</div>
+		<div>
+			<label>City</label>
+			<input type="text" name="city" required value="{{ session.get('shipping_address', {}).get('city','') }}">
+		</div>
+		<div>
+			<label>State</label>
+			<input type="text" name="state" required value="{{ session.get('shipping_address', {}).get('state','') }}">
+		</div>
+		<div>
+			<label>ZIP / Postal</label>
+			<input type="text" name="zip" required value="{{ session.get('shipping_address', {}).get('zip','') }}">
+		</div>
+		<div>
+			<label>Country</label>
+			<input type="text" name="country" required value="{{ session.get('shipping_address', {}).get('country','') }}">
+		</div>
+
+		<div style="margin-top:12px;">
+			<button type="submit" class="pay-btn">Proceed to Payment</button>
+		</div>
+	</form>
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+

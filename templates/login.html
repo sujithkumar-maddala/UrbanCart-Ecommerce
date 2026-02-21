@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="auth-box">
+    <h2>User Login</h2>
+
+    <form method="POST">
+
+        <label>Email</label>
+        <input type="email" name="email" required>
+
+        <label>Password</label>
+        <input type="password" name="password" required>
+
+        <button class="btn login-btn" type="submit">Login</button>
+    </form>
+
+    <p class="switch">
+        <a href="{{ url_for('forgot_password') }}">Forgot password?</a>
+    </p>
+
+    <p class="switch">
+        New user?
+        <a href="{{ url_for('register') }}">Create an account</a>
+    </p>
+</div>
+
+{% endblock %}

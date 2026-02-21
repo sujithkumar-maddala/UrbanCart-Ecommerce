@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2>Product Details</h2>
+        <p class="muted">Preview this listing as an admin.</p>
+    </div>
+    <a class="btn ghost" href="/admin/item-list">Back to List</a>
+</div>
+
+<div class="detail-card">
+    <div class="detail-media">
+        <img src="/static/uploads/product_images/{{ product.image }}" alt="{{ product.name }}">
+    </div>
+    <div class="detail-info">
+        <h3>{{ product.name }}</h3>
+        <p class="muted">{{ product.description }}</p>
+        <div class="detail-meta">
+            <span class="chip">{{ product.category }}</span>
+            <span class="price">₹{{ product.price }}</span>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="product-detail-container">
+	<div class="product-image">
+		<img src="{{ url_for('static', filename='uploads/product_images/' + product.image) }}" alt="{{ product.name }}">
+	</div>
+	<div class="product-info">
+		<h2>{{ product.name }}</h2>
+		<h3 class="price">₹ {{ product.price }}</h3>
+		<p class="desc">{{ product.description }}</p>
+		<a class="back-btn" href="/">Back</a>
+	</div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="admin-hero">
+    <div>
+        <p class="eyebrow">Admin Console</p>
+        <h2>Welcome, {{ admin_name }}</h2>
+        <p class="muted">Manage products, profiles, and store updates from here.</p>
+    </div>
+    <div class="admin-actions">
+        <a class="btn" href="{{ url_for('add_item') }}">Add Product</a>
+        <a class="btn ghost" href="{{ url_for('item_list') }}">View Products</a>
+        <a class="btn ghost" href="{{ url_for('admin_orders') }}">View Orders</a>
+        <a class="btn ghost" href="{{ url_for('admin_login') }}">Admin Login</a>
+        <a class="btn ghost" href="{{ url_for('admin_signup') }}">Admin Register</a>
+    </div>
+</div>
+
+<div class="admin-grid">
+    <a class="admin-card" href="{{ url_for('add_item') }}">
+        <h3>Add Product</h3>
+        <p>Create new listings with images and pricing.</p>
+    </a>
+    <a class="admin-card" href="{{ url_for('item_list') }}">
+        <h3>Manage Products</h3>
+        <p>View, edit, or remove existing items.</p>
+    </a>
+    <a class="admin-card" href="{{ url_for('admin_profile') }}">
+        <h3>My Profile</h3>
+        <p>Update your details and profile image.</p>
+    </a>
+    <a class="admin-card" href="{{ url_for('admin_orders') }}">
+        <h3>Orders</h3>
+        <p>View and manage customer orders.</p>
+    </a>
+    <a class="admin-card danger" href="{{ url_for('admin_logout') }}">
+        <h3>Logout</h3>
+        <p>End your admin session securely.</p>
+    </a>
+</div>
+
+{% endblock %}

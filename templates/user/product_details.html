@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="product-detail-container">
+
+    <div class="product-image">
+        <img src="{{ url_for('static', filename='uploads/product_images/' + product.image) }}">
+    </div>
+
+    <div class="product-info">
+        <h2>{{ product.name }}</h2>
+
+        <p class="category">Category: {{ product.category }}</p>
+
+        <h3 class="price">₹{{ product.price }}</h3>
+
+        <p class="desc">
+            {{ product.description }}
+        </p>
+
+        <!-- ADD TO CART BUTTON (AJAX) -->
+        <button class="add-btn" onclick="addToCart({{ product.product_id }})">
+            🛒 Add to Cart
+        </button>
+
+        <br><br>
+        <a href="{{ url_for('user_products') }}" class="back-btn">← Back to Products</a>
+    </div>
+
+</div>
+
+
+<!-- AJAX SCRIPT -->
+<script>
+function addToCart(productId){
+    fetch(`/user/add-to-cart-ajax/${productId}`)
+    .then(response => response.json())
+    .then(data => {
+
+        if(data.error){
+            alert("Please login first");
+            window.location.href="/login";
+            return;
+        }
+
+        // update navbar cart count
+        document.getElementById("cart-count").innerText = data.cart_count;
+
+        showPopup(data.message);
+    });
+}
+
+function showPopup(message){
+    const popup = document.createElement("div");
+    popup.className="cart-popup";
+    popup.innerText=message;
+    document.body.appendChild(popup);
+
+    setTimeout(()=>popup.remove(),2000);
+}
+</script>
+
+{% endblock %}

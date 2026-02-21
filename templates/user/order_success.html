@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Order Successful</title>
+
+    <style>
+        body{
+            font-family: Arial;
+            background:#f4f6f9;
+            text-align:center;
+        }
+
+        .box{
+            width:500px;
+            margin:80px auto;
+            background:white;
+            padding:30px;
+            border-radius:10px;
+            box-shadow:0 5px 15px rgba(0,0,0,0.15);
+        }
+
+        h2{
+            color:green;
+        }
+
+        .btn{
+            display:inline-block;
+            margin-top:15px;
+            padding:12px 18px;
+            background:#2ecc71;
+            color:white;
+            text-decoration:none;
+            border-radius:6px;
+        }
+
+        .btn2{
+            background:#3498db;
+        }
+    </style>
+</head>
+<body>
+
+<div class="box">
+
+    <h2>✅ Order Placed Successfully!</h2>
+
+    <p><strong>Order ID:</strong> {{ order.order_id }}</p>
+    <p><strong>Payment ID:</strong> {{ order.payment_id }}</p>
+    <p><strong>Total Paid:</strong> ₹{{ order.amount }}</p>
+
+    <br>
+
+    <a class="btn" href="/user/download-invoice/{{ order.order_id }}">
+        Download Invoice
+    </a>
+
+    <br><br>
+
+    <a class="btn btn2" href="/user/products">
+        Continue Shopping
+    </a>
+
+</div>
+
+</body>
+</html>

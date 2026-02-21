@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>UrbanCart</title>
+
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<body>
+
+<!-- ================= NAVBAR ================= -->
+<div class="navbar">
+  <a class="brand" href="/">
+    <span class="brand-name">UrbanCart</span>
+  </a>
+
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="{{ url_for('user_products') }}">Products</a>
+    <a href="/#about">About</a>
+    <a href="/#contact">Contact</a>
+    {# Show admin nav when admin logged in #}
+    {% if session.get('admin_id') %}
+      <a href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a>
+      <a href="{{ url_for('admin_profile') }}">Admin Profile</a>
+      <a href="{{ url_for('admin_logout') }}">Logout ({{ session.get('admin_name') }})</a>
+
+    {# Show user nav when user logged in #}
+    {% elif session.get('user_id') %}
+      <a href="{{ url_for('view_cart') }}" class="cart-link">
+        🛒 Cart
+        <span id="cart-count">
+          {{ session.get('cart')|length if session.get('cart') else 0 }}
+        </span>
+      </a>
+      <a href="{{ url_for('user_orders') }}">My Orders</a>
+      <a href="{{ url_for('logout') }}">Logout ({{ session.get('user_name') }})</a>
+
+    {# Not logged in: show both user and admin auth links #}
+    {% else %}
+      <a class="nav-login" href="{{ url_for('login') }}">User Login</a>
+      <a href="{{ url_for('register') }}">User Register</a>
+      <a href="{{ url_for('admin_login') }}">Admin Login</a>
+      <a href="{{ url_for('admin_signup') }}">Admin Register</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ========================================== -->
+
+
+<!-- =============== FLASH MESSAGES =============== -->
+<div class="flash-container">
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="flash {{ category }}">
+        {{ message }}
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+</div>
+<!-- ============================================== -->
+
+
+<!-- ================= PAGE CONTENT ================= -->
+<main class="main-content">
+
+    {% block content %}
+    <!-- All pages insert content here -->
+    {% endblock %}
+
+</main>
+<!-- ================================================= -->
+
+
+<!-- ================= FOOTER ================= -->
+<footer class="footer">
+    <p>© 2026 UrbanCart | All Rights Reserved</p>
+</footer>
+
+</body>
+</html>
