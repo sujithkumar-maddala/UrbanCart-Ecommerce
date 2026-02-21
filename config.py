@@ -7,6 +7,8 @@ DB_HOST = "localhost"
 DB_USER = "root"
 DB_PASSWORD = "Sujith@2002"
 DB_NAME = "smartcart_db"
+# Path for SQLite DB (used after migration)
+DB_PATH = "database/smartcart.db"
 
 
 # ---------------- EMAIL SETTINGS ----------------
