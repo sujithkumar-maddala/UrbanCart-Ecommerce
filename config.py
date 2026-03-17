@@ -26,3 +26,8 @@ MAIL_PASSWORD = "yfyq jrov bdxb aaxu"
 
 RAZORPAY_KEY_ID = "rzp_test_SHy1k1QPQbUeqS"
 RAZORPAY_KEY_SECRET = "uQj2Vrs4N52Lk8cqz5AH7inO"
+
+# GOOGLE GEMINI API KEY (AI Chat)
+# ⚠️ REQUIRED: Get your FREE API key from: https://makersuite.google.com/app/apikey
+# Replace the placeholder below with your actual key or the chat won't work!
+GEMINI_API_KEY = "AIzaSyA9x4-Vn4blBdZ3oOu7tksw3Tvp_LrPW5o"  # <-- REPLACE THIS WITH YOUR REAL KEY

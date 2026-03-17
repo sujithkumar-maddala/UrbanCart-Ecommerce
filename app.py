@@ -1,6 +1,6 @@
 from flask import make_response
 from SmartCart.utils.pdf_generator import generate_pdf
-from flask import Flask, render_template, request, redirect, session, url_for, flash
+from flask import Flask, render_template, request, redirect, session, url_for, flash, jsonify
 from flask_mail import Mail, Message
 import sqlite3
 import bcrypt
@@ -12,6 +12,8 @@ import json
 from werkzeug.utils import secure_filename
 import config
 import razorpay
+import google.generativeai as genai
+from datetime import datetime
 
 
 app = Flask(__name__)
@@ -27,6 +29,16 @@ app.config['MAIL_USE_TLS'] = config.MAIL_USE_TLS
 app.config['MAIL_USERNAME'] = config.MAIL_USERNAME
 app.config['MAIL_PASSWORD'] = config.MAIL_PASSWORD
 mail = Mail(app)
+
+# ---------------- GEMINI AI CONFIG ----------------
+genai.configure(api_key=config.GEMINI_API_KEY)
+try:
+    # Use the latest available Gemini model
+    model = genai.GenerativeModel('gemini-2.5-flash')
+    print("✓ Using gemini-2.5-flash model")
+except Exception as e:
+    print(f"✗ Gemini model error: {e}")
+    model = None
 
 UPLOAD_FOLDER = "static/uploads/product_images"
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
@@ -127,9 +139,18 @@ def admin_signup():
 
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
-    cursor.execute("SELECT * FROM admin WHERE email=?",(email,))
+    
+    # Check if already an admin or already has a pending request
+    cursor.execute("SELECT * FROM admin WHERE email=?", (email,))
     if cursor.fetchone():
-        flash("Email already registered!")
+        flash("Email already registered as Admin!")
+        cursor.close()
+        conn.close()
+        return redirect('/admin-signup')
+    
+    cursor.execute("SELECT * FROM admin_requests WHERE email=? AND status='pending'", (email,))
+    if cursor.fetchone():
+        flash("Request already pending for this email. Wait for approval.")
         cursor.close()
         conn.close()
         return redirect('/admin-signup')
@@ -137,18 +158,18 @@ def admin_signup():
     cursor.close()
     conn.close()
 
-    session['signup_name']=name
-    session['signup_email']=email
-    session['signup_role']='admin'
+    session['signup_name'] = name
+    session['signup_email'] = email
+    session['signup_role'] = 'admin'
 
-    otp=random.randint(100000,999999)
-    session['otp']=str(otp)
-    session['otp_created_at']=int(time.time())
+    otp = random.randint(100000, 999999)
+    session['otp'] = str(otp)
+    session['otp_created_at'] = int(time.time())
 
-    msg=Message("UrbanCart OTP",
+    msg = Message("UrbanCart Admin Registration OTP",
         sender=config.MAIL_USERNAME,
         recipients=[email])
-    msg.body=f"Your OTP is {otp}"
+    msg.body = f"Your OTP for admin registration is {otp}. This OTP will expire in 5 minutes."
     mail.send(msg)
 
     flash("OTP sent to email")
@@ -197,9 +218,12 @@ def verify_otp():
             flash("Password required for admin registration")
             return redirect('/verify-otp')
 
-        hashed=bcrypt.hashpw(password.encode('utf-8'),bcrypt.gensalt())
-        cursor.execute("INSERT INTO admin(name,email,password) VALUES(?,?,?)",
-            (session['signup_name'],session['signup_email'],hashed))
+        hashed = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
+        
+        # Create an admin request instead of direct admin creation
+        cursor.execute("""INSERT INTO admin_requests(name, email, password_hash, status) 
+                         VALUES(?, ?, ?, 'pending')""",
+            (session['signup_name'], session['signup_email'], hashed.decode('utf-8')))
         conn.commit()
         cursor.close()
         conn.close()
@@ -211,7 +235,7 @@ def verify_otp():
         session.pop('otp', None)
         session.pop('otp_created_at', None)
 
-        flash("Admin registered successfully")
+        flash("✓ Registration request submitted! Waiting for host approval.")
         return redirect('/admin-login')
 
     else:
@@ -370,6 +394,173 @@ def admin_logout():
     session.pop('admin_id',None)
     session.pop('admin_name',None)
     return redirect('/admin-login')
+
+# ADMIN REQUEST APPROVALS PAGE
+@app.route('/admin/approval-requests')
+def admin_approval_requests():
+    # Only super admins (first admin) can approve
+    if 'admin_id' not in session:
+        flash("Please login first")
+        return redirect('/admin-login')
+    
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    
+    # Fetch all pending admin requests
+    cursor.execute("""SELECT * FROM admin_requests WHERE status='pending' 
+                     ORDER BY created_at DESC""")
+    pending_requests = cursor.fetchall()
+    
+    # Fetch all approved admin requests
+    cursor.execute("""SELECT ar.*, a.name as approved_by_name FROM admin_requests ar
+                     LEFT JOIN admin a ON ar.approved_by = a.admin_id
+                     WHERE ar.status='approved' 
+                     ORDER BY ar.approved_at DESC LIMIT 10""")
+    approved_requests = cursor.fetchall()
+    
+    # Fetch all rejected admin requests
+    cursor.execute("""SELECT * FROM admin_requests WHERE status='rejected' 
+                     ORDER BY approved_at DESC LIMIT 10""")
+    rejected_requests = cursor.fetchall()
+    
+    cursor.close()
+    conn.close()
+    
+    return render_template("admin/approval_requests.html", 
+                         pending_requests=pending_requests,
+                         approved_requests=approved_requests,
+                         rejected_requests=rejected_requests)
+
+# APPROVE ADMIN REQUEST
+@app.route('/admin/approve-request/<int:request_id>', methods=['POST'])
+def approve_admin_request(request_id):
+    if 'admin_id' not in session:
+        return redirect('/admin-login')
+    
+    admin_id = session['admin_id']
+    
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    
+    # Get the request
+    cursor.execute("SELECT * FROM admin_requests WHERE request_id=?", (request_id,))
+    req = cursor.fetchone()
+    
+    if not req:
+        flash("Request not found")
+        cursor.close()
+        conn.close()
+        return redirect('/admin/approval-requests')
+    
+    if req['status'] != 'pending':
+        flash("This request has already been processed")
+        cursor.close()
+        conn.close()
+        return redirect('/admin/approval-requests')
+    
+    try:
+        # Create the admin account
+        cursor.execute("""INSERT INTO admin(name, email, password) 
+                         VALUES(?, ?, ?)""",
+                      (req['name'], req['email'], req['password_hash']))
+        
+        # Update the request status to approved
+        cursor.execute("""UPDATE admin_requests 
+                         SET status='approved', approved_by=?, approved_at=CURRENT_TIMESTAMP 
+                         WHERE request_id=?""",
+                      (admin_id, request_id))
+        
+        conn.commit()
+        
+        # Send approval email
+        msg = Message("Admin Account Approved",
+            sender=config.MAIL_USERNAME,
+            recipients=[req['email']])
+        msg.body = f"""Hello {req['name']},
+
+Your admin account has been approved! You can now login using your email and password.
+
+Best regards,
+UrbanCart Team"""
+        mail.send(msg)
+        
+        flash(f"✓ Admin account approved for {req['email']}")
+    
+    except Exception as e:
+        conn.rollback()
+        flash(f"✗ Error approving request: {str(e)}")
+    
+    finally:
+        cursor.close()
+        conn.close()
+    
+    return redirect('/admin/approval-requests')
+
+# REJECT ADMIN REQUEST
+@app.route('/admin/reject-request/<int:request_id>', methods=['POST'])
+def reject_admin_request(request_id):
+    if 'admin_id' not in session:
+        return redirect('/admin-login')
+    
+    reason = request.form.get('reason', 'No specific reason provided')
+    admin_id = session['admin_id']
+    
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    
+    # Get the request
+    cursor.execute("SELECT * FROM admin_requests WHERE request_id=?", (request_id,))
+    req = cursor.fetchone()
+    
+    if not req:
+        flash("Request not found")
+        cursor.close()
+        conn.close()
+        return redirect('/admin/approval-requests')
+    
+    if req['status'] != 'pending':
+        flash("This request has already been processed")
+        cursor.close()
+        conn.close()
+        return redirect('/admin/approval-requests')
+    
+    try:
+        # Update the request status to rejected
+        cursor.execute("""UPDATE admin_requests 
+                         SET status='rejected', approved_by=?, approved_at=CURRENT_TIMESTAMP, 
+                             rejection_reason=?
+                         WHERE request_id=?""",
+                      (admin_id, reason, request_id))
+        
+        conn.commit()
+        
+        # Send rejection email
+        msg = Message("Admin Account Request Rejected",
+            sender=config.MAIL_USERNAME,
+            recipients=[req['email']])
+        msg.body = f"""Hello {req['name']},
+
+Unfortunately, your admin account request has been rejected.
+
+Reason: {reason}
+
+If you believe this is a mistake, please contact the administrator.
+
+Best regards,
+UrbanCart Team"""
+        mail.send(msg)
+        
+        flash(f"✓ Request rejected for {req['email']}")
+    
+    except Exception as e:
+        conn.rollback()
+        flash(f"✗ Error rejecting request: {str(e)}")
+    
+    finally:
+        cursor.close()
+        conn.close()
+    
+    return redirect('/admin/approval-requests')
 
 # ADD PRODUCT
 @app.route('/admin/add-item',methods=['GET','POST'])
@@ -1299,6 +1490,240 @@ def update_order_status(order_id):
 
     flash("Order status updated successfully!", "success")
     return redirect(f'/admin/order/{order_id}')
+
+# =====================================================
+# AI CHAT ROUTES FOR USER SUPPORT
+# =====================================================
+
+SUPPORT_SYSTEM_PROMPT = """You are a helpful e-commerce customer support assistant for UrbanCart. 
+Your expertise is in helping users with:
+1. Order related issues (tracking, delays, cancellations)
+2. Payment problems (failed payments, refunds, invoice issues)
+3. General product and shopping questions
+
+Rules:
+- Be professional, friendly, and empathetic
+- Provide clear, concise solutions
+- If you cannot resolve the issue, suggest contacting support@urbancart.com
+- Keep responses to 2-3 sentences max
+- Ask clarifying questions if needed
+- Never ask for sensitive information like passwords or full card details"""
+
+@app.route('/api/chat/init', methods=['POST'])
+def init_chat_session():
+    """Initialize a new chat session"""
+    try:
+        if 'user_id' not in session:
+            return jsonify({'error': 'Not logged in', 'status': 'error'}), 401
+        
+        data = request.json
+        if not data:
+            return jsonify({'error': 'No data sent', 'status': 'error'}), 400
+            
+        issue_type = data.get('issue_type', 'general')
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        # Create new chat session
+        try:
+            cursor.execute("""
+                INSERT INTO chat_sessions (user_id, issue_type, status)
+                VALUES (?, ?, 'active')
+            """, (session['user_id'], issue_type))
+            
+            conn.commit()
+            session_id = cursor.lastrowid
+            print(f'✓ Chat session created: {session_id}')
+        except Exception as db_error:
+            print(f'✗ Database error: {db_error}')
+            return jsonify({'error': f'Database error: {str(db_error)}', 'status': 'error'}), 500
+        finally:
+            cursor.close()
+            conn.close()
+        
+        return jsonify({'session_id': session_id, 'status': 'success'}), 200
+    except Exception as e:
+        print(f'✗ Init error: {e}')
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e), 'status': 'error'}), 500
+
+@app.route('/api/chat/send', methods=['POST'])
+def send_chat_message():
+    """Send a message and get AI response"""
+    try:
+        if 'user_id' not in session:
+            return jsonify({'error': 'Not logged in', 'status': 'error'}), 401
+        
+        data = request.json
+        if not data:
+            return jsonify({'error': 'No data sent', 'status': 'error'}), 400
+            
+        user_message = data.get('message', '').strip()
+        session_id = data.get('session_id')
+        
+        if not user_message:
+            return jsonify({'error': 'Empty message', 'status': 'error'}), 400
+        
+        if not session_id:
+            return jsonify({'error': 'No session ID', 'status': 'error'}), 400
+        
+        # Get user info for context
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        cursor.execute("""
+            SELECT issue_type FROM chat_sessions
+            WHERE session_id = ? AND user_id = ?
+        """, (session_id, session['user_id']))
+        
+        session_data = cursor.fetchone()
+        if not session_data:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Invalid session', 'status': 'error'}), 400
+        
+        issue_type = session_data['issue_type'] if isinstance(session_data, dict) else session_data[0]
+        
+        # Get user's recent orders for context
+        cursor.execute("""
+            SELECT order_id, amount, payment_status, order_status, created_at
+            FROM orders WHERE user_id = ?
+            ORDER BY created_at DESC LIMIT 3
+        """, (session['user_id'],))
+        
+        recent_orders = cursor.fetchall()
+        
+        # Build context for AI
+        context = f"Customer issue: {issue_type}\n"
+        if recent_orders:
+            context += "Recent orders:\n"
+            for order in recent_orders:
+                if isinstance(order, dict):
+                    context += f"- Order #{order['order_id']}: ${order['amount']} ({order['payment_status']}, {order['order_status']})\n"
+                else:
+                    context += f"- Order #{order[0]}: ${order[1]} ({order[2]}, {order[3]})\n"
+        
+        # Generate AI response using Gemini
+        print(f"Generating response for: {user_message[:50]}...")
+        try:
+            prompt = f"{SUPPORT_SYSTEM_PROMPT}\n\n{context}\nCustomer: {user_message}\nAssistant:"
+            response = model.generate_content(prompt)
+            bot_response = response.text
+            print(f"✓ AI Response generated")
+        except Exception as ai_error:
+            print(f"✗ AI Error: {ai_error}")
+            bot_response = f"I'm having trouble connecting to AI. Error: {str(ai_error)}"
+        
+        # Save message to database
+        try:
+            cursor.execute("""
+                INSERT INTO chat_messages (user_id, user_message, bot_response, issue_type)
+                VALUES (?, ?, ?, ?)
+            """, (session['user_id'], user_message, bot_response, issue_type))
+            
+            conn.commit()
+            print(f"✓ Message saved to database")
+        except Exception as db_error:
+            print(f"✗ Database save error: {db_error}")
+        finally:
+            cursor.close()
+            conn.close()
+        
+        return jsonify({
+            'message': bot_response,
+            'status': 'success',
+            'timestamp': datetime.now().isoformat()
+        }), 200
+        
+    except Exception as e:
+        print(f"✗ Send error: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e), 'status': 'error'}), 500
+
+@app.route('/api/chat/history', methods=['GET'])
+def get_chat_history():
+    """Get chat history for user"""
+    try:
+        if 'user_id' not in session:
+            return jsonify({'error': 'Not logged in'}), 401
+        
+        session_id = request.args.get('session_id')
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        if session_id:
+            # Get specific session history
+            cursor.execute("""
+                SELECT cm.user_message, cm.bot_response, cm.created_at
+                FROM chat_messages cm
+                JOIN chat_sessions cs ON cm.user_id = cs.user_id
+                WHERE cs.session_id = ? AND cs.user_id = ?
+                ORDER BY cm.created_at ASC
+            """, (session_id, session['user_id']))
+        else:
+            # Get all messages
+            cursor.execute("""
+                SELECT user_message, bot_response, created_at
+                FROM chat_messages
+                WHERE user_id = ?
+                ORDER BY created_at DESC LIMIT 50
+            """, (session['user_id'],))
+        
+        messages = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        
+        result = []
+        for msg in messages:
+            if isinstance(msg, dict):
+                result.append({
+                    'user': msg['user_message'],
+                    'bot': msg['bot_response'],
+                    'timestamp': msg['created_at']
+                })
+            else:
+                result.append({
+                    'user': msg[0],
+                    'bot': msg[1],
+                    'timestamp': msg[2]
+                })
+        
+        return jsonify({'messages': result, 'status': 'success'}), 200
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/chat/end-session', methods=['POST'])
+def end_chat_session():
+    """End chat session"""
+    try:
+        if 'user_id' not in session:
+            return jsonify({'error': 'Not logged in'}), 401
+        
+        data = request.json
+        session_id = data.get('session_id')
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute("""
+            UPDATE chat_sessions SET status = 'closed'
+            WHERE session_id = ? AND user_id = ?
+        """, (session_id, session['user_id']))
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return jsonify({'status': 'success'}), 200
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 # =====================================================
 # RUN SERVER
 # =====================================================

@@ -60,6 +60,48 @@ CREATE TABLE IF NOT EXISTS order_items(
 )
 """)
 
+# CHAT MESSAGES TABLE
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS chat_messages(
+    message_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER,
+    user_message TEXT,
+    bot_response TEXT,
+    issue_type TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+)
+""")
+
+# CHAT SESSIONS TABLE
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS chat_sessions(
+    session_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER,
+    issue_type TEXT,
+    status TEXT DEFAULT 'active',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+)
+""")
+
+# ADMIN REQUESTS TABLE (For approval-based admin signup)
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS admin_requests(
+    request_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    email TEXT UNIQUE,
+    password_hash TEXT,
+    status TEXT DEFAULT 'pending',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    approved_by INTEGER,
+    approved_at TIMESTAMP,
+    rejection_reason TEXT,
+    FOREIGN KEY (approved_by) REFERENCES admin(admin_id)
+)
+""")
+
 conn.commit()
 conn.close()
 

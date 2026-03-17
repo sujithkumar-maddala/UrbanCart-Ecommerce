@@ -33,6 +33,10 @@
         <h3>Orders</h3>
         <p>View and manage customer orders.</p>
     </a>
+    <a class="admin-card" href="{{ url_for('admin_approval_requests') }}">
+        <h3>🔐 Admin Approvals</h3>
+        <p>Review and approve new admin requests.</p>
+    </a>
     <a class="admin-card danger" href="{{ url_for('admin_logout') }}">
         <h3>Logout</h3>
         <p>End your admin session securely.</p>

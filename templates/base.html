@@ -6,6 +6,12 @@
 
     <!-- Main CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <!-- Chat Widget CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/chat.css') }}">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
@@ -42,7 +48,7 @@
 
     {# Not logged in: show both user and admin auth links #}
     {% else %}
-      <a class="nav-login" href="{{ url_for('login') }}">User Login</a>
+      <a href="{{ url_for('login') }}">User Login</a>
       <a href="{{ url_for('register') }}">User Register</a>
       <a href="{{ url_for('admin_login') }}">Admin Login</a>
       <a href="{{ url_for('admin_signup') }}">Admin Register</a>
@@ -81,10 +87,19 @@
 <!-- ================================================= -->
 
 
+<!-- ================= AI CHAT WIDGET ================= -->
+{% if session.get('user_id') %}
+    {% include 'chat_widget.html' %}
+{% endif %}
+<!-- ================================================== -->
+
+
 <!-- ================= FOOTER ================= -->
 <footer class="footer">
     <p>© 2026 UrbanCart | All Rights Reserved</p>
 </footer>
 
 </body>
+<!-- Chat Widget JavaScript -->
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
 </html>

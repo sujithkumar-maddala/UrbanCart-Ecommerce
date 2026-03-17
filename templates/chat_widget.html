@@ -1,0 +1,73 @@
+<!-- AI Chat Widget -->
+<div id="chat-widget" class="chat-widget" style="display: none;">
+    <!-- Chat Header -->
+    <div class="chat-header">
+        <div class="chat-header-content">
+            <h3>UrbanCart Support Assistant</h3>
+            <p class="chat-subtitle">AI-Powered Help</p>
+        </div>
+        <button class="chat-close-btn" onclick="closeChatWidget()" title="Close">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <!-- Issue Type Selection (Initial) -->
+    <div id="issue-type-selection" class="chat-section">
+        <div class="chat-message bot-message">
+            <p>Hello! 👋 How can I help you today?</p>
+        </div>
+        <div class="issue-buttons">
+            <button class="issue-btn" onclick="selectIssueType('payment')">
+                <i class="fas fa-credit-card"></i>
+                <span>Payment Issues</span>
+            </button>
+            <button class="issue-btn" onclick="selectIssueType('order')">
+                <i class="fas fa-box"></i>
+                <span>Order Problems</span>
+            </button>
+            <button class="issue-btn" onclick="selectIssueType('general')">
+                <i class="fas fa-question-circle"></i>
+                <span>General Inquiry</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Chat Area -->
+    <div id="chat-area" class="chat-area" style="display: none;">
+        <div id="messages-container" class="messages-container">
+            <div class="chat-message bot-message">
+                <p>I'm here to help! What's your issue?</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Input -->
+    <div class="chat-input-container">
+        <input 
+            type="text" 
+            id="message-input" 
+            class="chat-input" 
+            placeholder="Type your message..."
+            onkeypress="handleMessageKeypress(event)"
+            autocomplete="off"
+        />
+        <button 
+            class="chat-send-btn" 
+            onclick="sendChatMessage()" 
+            id="send-btn"
+        >
+            <i class="fas fa-paper-plane"></i>
+        </button>
+        <div id="typing-indicator" class="typing-indicator" style="display: none;">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+    </div>
+</div>
+
+<!-- Chat Toggle Button -->
+<button class="chat-toggle-btn" onclick="toggleChatWidget()" title="Chat with UrbanCart Support">
+    <i class="fas fa-comments"></i>
+    <span class="badge" id="chat-badge" style="display: none;">1</span>
+</button>
