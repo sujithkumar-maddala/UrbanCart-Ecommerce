@@ -25,10 +25,14 @@
   </a>
 
   <div class="nav-links">
-    <a href="/">Home</a>
-    <a href="{{ url_for('user_products') }}">Products</a>
-    <a href="/#about">About</a>
-    <a href="/#contact">Contact</a>
+    {# Show main nav links only when logged in #}
+    {% if session.get('admin_id') or session.get('user_id') %}
+      <a href="/">Home</a>
+      <a href="{{ url_for('user_products') }}">Products</a>
+      <a href="/#about">About</a>
+      <a href="/#contact">Contact</a>
+    {% endif %}
+
     {# Show admin nav when admin logged in #}
     {% if session.get('admin_id') %}
       <a href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a>

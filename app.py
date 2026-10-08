@@ -35,9 +35,9 @@ genai.configure(api_key=config.GEMINI_API_KEY)
 try:
     # Use the latest available Gemini model
     model = genai.GenerativeModel('gemini-2.5-flash')
-    print("✓ Using gemini-2.5-flash model")
+    print("Using gemini-2.5-flash model")
 except Exception as e:
-    print(f"✗ Gemini model error: {e}")
+    print(f"Gemini model error: {e}")
     model = None
 
 UPLOAD_FOLDER = "static/uploads/product_images"
@@ -45,6 +45,19 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 ADMIN_PROFILE_FOLDER = "static/uploads/admin_profiles"
 app.config['ADMIN_PROFILE_FOLDER'] = ADMIN_PROFILE_FOLDER
 OTP_EXPIRY_SECONDS = 300
+
+
+def send_email(subject, recipient, body):
+    """Send email without crashing the request flow if SMTP is misconfigured."""
+    try:
+        msg = Message(subject, sender=config.MAIL_USERNAME, recipients=[recipient])
+        msg.body = body
+        mail.send(msg)
+        return True
+    except Exception as e:
+        print(f"Email delivery failed for {recipient}: {e}")
+        return False
+
 
 # ---------------- DATABASE CONNECTION ----------------
 def get_db_connection():
@@ -166,13 +179,16 @@ def admin_signup():
     session['otp'] = str(otp)
     session['otp_created_at'] = int(time.time())
 
-    msg = Message("UrbanCart Admin Registration OTP",
-        sender=config.MAIL_USERNAME,
-        recipients=[email])
-    msg.body = f"Your OTP for admin registration is {otp}. This OTP will expire in 5 minutes."
-    mail.send(msg)
+    email_sent = send_email(
+        "UrbanCart Admin Registration OTP",
+        email,
+        f"Your OTP for admin registration is {otp}. This OTP will expire in 5 minutes."
+    )
 
-    flash("OTP sent to email")
+    if not email_sent:
+        flash("OTP was generated, but email delivery failed. Please continue with the OTP shown in the terminal or contact support.", "warning")
+    else:
+        flash("OTP sent to email")
     return redirect('/verify-otp')
 
 # VERIFY OTP
@@ -317,15 +333,16 @@ def admin_forgot_password():
     session['admin_reset_otp'] = str(otp)
     session['admin_reset_otp_created_at'] = int(time.time())
 
-    msg = Message(
+    email_sent = send_email(
         "Admin Password Reset OTP",
-        sender=config.MAIL_USERNAME,
-        recipients=[email]
+        email,
+        f"Your admin password reset OTP is {otp}"
     )
-    msg.body = f"Your admin password reset OTP is {otp}"
-    mail.send(msg)
 
-    flash("OTP sent to your admin email", "success")
+    if email_sent:
+        flash("OTP sent to your admin email", "success")
+    else:
+        flash(f"OTP generated successfully: {otp}. Email delivery failed, so use this code manually.", "warning")
     return redirect('/admin-reset-password')
 
 
@@ -793,16 +810,15 @@ def register():
     session['otp'] = str(otp)
     session['otp_created_at'] = int(time.time())
 
-    msg = Message("UrbanCart OTP",
-        sender=config.MAIL_USERNAME,
-        recipients=[email])
-    msg.body = f"Your OTP is {otp}"
-    mail.send(msg)
+    email_sent = send_email("UrbanCart OTP", email, f"Your OTP is {otp}")
 
     cursor.close()
     conn.close()
 
-    flash("OTP sent to email. Please verify to complete registration.")
+    if email_sent:
+        flash("OTP sent to email. Please verify to complete registration.")
+    else:
+        flash(f"OTP generated successfully: {otp}. Email delivery failed, so use this code manually to continue.", "warning")
     return redirect('/verify-otp')
 # USER LOGIN
 @app.route('/login', methods=['GET','POST'])
@@ -863,15 +879,16 @@ def forgot_password():
     session['user_reset_otp'] = str(otp)
     session['user_reset_otp_created_at'] = int(time.time())
 
-    msg = Message(
+    email_sent = send_email(
         "User Password Reset OTP",
-        sender=config.MAIL_USERNAME,
-        recipients=[email]
+        email,
+        f"Your user password reset OTP is {otp}"
     )
-    msg.body = f"Your user password reset OTP is {otp}"
-    mail.send(msg)
 
-    flash("OTP sent to your email", "success")
+    if email_sent:
+        flash("OTP sent to your email", "success")
+    else:
+        flash(f"OTP generated successfully: {otp}. Email delivery failed, so use this code manually.", "warning")
     return redirect('/reset-password')
 
 
